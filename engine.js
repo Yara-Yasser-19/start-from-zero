@@ -825,7 +825,7 @@ function store() { if (!__st) __st = browserStore(); return __st; }
 
 /* ---------------- shared leaderboard over a public message channel ---------------- */
 var NTFY = 'https://ntfy.sh';
-var TOPIC = (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? 'sfz-dev-9k2mqx7' : 'sfz-zewailcity-fall26-k7q');
+var TOPIC = (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? 'sfz-dev-9k2mqx7' : 'sfz-zewailcity-fall26-m4x');
 function parseEntry(m) {
   if (!m || m.length > 600) return null;
   try {
