@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1b2e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1b2e'/%3E%3Cpath d='M18 40h28v12H18z' fill='%235ee7d6'/%3E%3Cpath d='M14 34h36l-4 8H18z' fill='%232ec4b6'/%3E%3Ccircle cx='32' cy='20' r='6' fill='%23ffd166'/%3E%3C/svg%3E">
+<title>Leaderboard — START FROM ZERO</title>
+<style>
+  :root{--navy:#0a1b2e;--card:#12304d;--card2:#16385a;--teal:#2ec4b6;--teal-soft:#5ee7d6;--ink:#eef7fa;--muted:#8ba7bd;--line:rgba(94,231,214,.16)}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--navy);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{min-height:100dvh;background:radial-gradient(120% 60% at 50% -10%,#14375a 0,rgba(20,55,90,0) 60%),linear-gradient(180deg,#0a1b2e,#081625);background-attachment:fixed}
+  .app{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+  .eyebrow{font-size:11px;letter-spacing:.22em;color:var(--teal);text-align:center;font-weight:700;text-transform:uppercase}
+  h1{font-size:26px;text-align:center;margin:8px 0 2px}
+  .sub{text-align:center;color:var(--muted);font-size:13px;margin-top:6px}
+  .list{margin-top:18px;display:grid;gap:8px}
+  .row{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--card),var(--card2));
+    border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .row .r{width:26px;text-align:center;font-weight:800;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .row.top1{border-color:rgba(255,209,102,.55);box-shadow:0 0 0 1px rgba(255,209,102,.18) inset}
+  .row.top1 .r{color:#ffd166}
+  .row.top2 .r{color:#cfd8dc}.row.top3 .r{color:#d9a066}
+  .row .who{flex:1;min-width:0}
+  .row .nm{font-weight:750;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .meta{font-size:11.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+  .row .sc{font-size:20px;font-weight:850;color:var(--teal-soft);font-variant-numeric:tabular-nums}
+  .row .sc small{font-size:11px;color:var(--muted);font-weight:700}
+  .empty{text-align:center;color:var(--muted);padding:34px 10px;font-size:14px}
+  .btn{display:block;width:100%;margin-top:18px;text-align:center;text-decoration:none;border:0;border-radius:14px;
+    padding:15px;font-weight:800;font-size:16px;font-family:inherit;cursor:pointer;
+    background:linear-gradient(180deg,var(--teal-soft),var(--teal));color:#04202a}
+  .fine{font-size:11px;color:#6c8aa3;text-align:center;margin-top:18px;line-height:1.55}
+  .live{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);justify-content:center;width:100%;margin-top:10px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="eyebrow">Entrepreneurship Challenge</div>
+  <h1>Leaderboard</h1>
+  <div class="sub" id="sub">Top entrepreneurs at the stand</div>
+  <div class="list" id="list"><div class="empty">Loading…</div></div>
+  <div class="live"><span class="dot"></span><span id="live">live</span></div>
+  <a class="btn" href="index.html">Play the challenge</a>
+  <p class="fine">Ranked by entrepreneur score, then business success, then money left, then speed.
+    Only players with 70% business success or more qualify for the prize.<br>
+    All financial outcomes and success percentages are fictional simulation values for educational entertainment.</p>
+</div>
+<script src="engine.js"></script>
+<script>
+(function(){
+  function fmt(n){return Number(n).toLocaleString('en-US');}
+  function load(){
+    fetch('api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'board'})})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        var list=document.getElementById('list');
+        document.getElementById('sub').textContent=d.count?(d.count+' player'+(d.count===1?'':'s')+' so far'):'No players yet';
+        document.getElementById('live').textContent='updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        if(!d.entries||!d.entries.length){list.innerHTML='<div class="empty">No scores yet. Be the first to build a business.</div>';return;}
+        list.innerHTML=d.entries.map(function(e){
+          var cls=e.rank<=3?(' top'+e.rank):'';
+          var medal='';
+          return '<div class="row'+cls+'"><div class="r">'+e.rank+'</div>'+
+            '<div class="who"><div class="nm">'+esc(e.name)+'</div><div class="meta">'+
+            e.success+'% success · '+fmt(e.remaining)+' EGP left · '+(e.ms/1000).toFixed(1)+'s</div></div>'+
+            '<div class="sc">'+e.score+'<small>/100</small></div></div>';
+        }).join('');
+      }).catch(function(){});
+  }
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  load(); setInterval(load, 10000);
+})();
+</script>
+</body>
+</html>
