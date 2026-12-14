@@ -825,7 +825,7 @@ function store() { if (!__st) __st = browserStore(); return __st; }
 
 /* ---------------- shared leaderboard over a public message channel ---------------- */
 var NTFY = 'https://ntfy.sh';
-var TOPIC = (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? 'sfz-dev-9k2mqx7' : 'sfz-zewail-9k2mqx7');
+var TOPIC = (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? 'sfz-dev-9k2mqx7' : 'sfz-zewailcity-fall26-k7q');
 function parseEntry(m) {
   if (!m || m.length > 600) return null;
   try {
@@ -887,11 +887,21 @@ window.fetch = function (input, init) {
     var data = {};
     try { data = JSON.parse(out.body); } catch (e) {}
     if (a === 'finish' && data && typeof data.score === 'number') {
-      var entry = {
-        id: (data.code || 'X') + '-' + Date.now(),
-        name: data.name, score: data.score, success: data.success,
-        remaining: data.remaining, spent: data.spent, ms: 0, at: Date.now(), code: data.code || ''
-      };
+      var entry = null;
+      try {
+        var lb = await store().hgetall('board');
+        var mine = Object.keys(lb).map(function (k) { try { return JSON.parse(lb[k]); } catch (e) { return null; } })
+          .filter(function (e) { return e && e.name === data.name && e.score === data.score; })
+          .sort(function (x, y) { return (y.at || 0) - (x.at || 0); });
+        if (mine.length) entry = mine[0];
+      } catch (e) {}
+      if (!entry) {
+        entry = {
+          id: (data.code || 'X') + '-' + Date.now(),
+          name: data.name, score: data.score, success: data.success,
+          remaining: data.remaining, spent: data.spent, ms: 0, at: Date.now(), code: data.code || ''
+        };
+      }
       try { await ntfyPush(entry); } catch (e) {}
       try {
         await ntfySync();
