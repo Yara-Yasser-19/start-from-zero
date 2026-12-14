@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1b2e">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1b2e'/%3E%3Cpath d='M18 40h28v12H18z' fill='%235ee7d6'/%3E%3Cpath d='M14 34h36l-4 8H18z' fill='%232ec4b6'/%3E%3Ccircle cx='32' cy='20' r='6' fill='%23ffd166'/%3E%3C/svg%3E">
+<title>Organizer — START FROM ZERO</title>
+<style>
+  :root{--navy:#0a1b2e;--card:#12304d;--card2:#16385a;--teal:#2ec4b6;--teal-soft:#5ee7d6;--ink:#eef7fa;--muted:#8ba7bd;--line:rgba(94,231,214,.16);--bad:#ff6b6b}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--navy);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{min-height:100dvh;background:linear-gradient(180deg,#0a1b2e,#081625)}
+  .app{max-width:760px;margin:0 auto;padding:26px 18px 40px}
+  .eyebrow{font-size:11px;letter-spacing:.22em;color:var(--teal);font-weight:800;text-transform:uppercase}
+  h1{font-size:26px;margin:8px 0 4px}
+  p.hint{color:var(--muted);font-size:13.5px;line-height:1.6}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+  input{width:100%;background:rgba(10,27,46,.6);border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--ink);
+    font-family:inherit;font-size:15px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  button{border:0;border-radius:12px;padding:13px 16px;font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;
+    background:linear-gradient(180deg,var(--teal-soft),var(--teal));color:#04202a}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  button.danger{background:linear-gradient(180deg,#ff8b8b,#ff6b6b);color:#2a0000}
+  .log{margin-top:12px;font-size:13.5px;color:#cfe3ee;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(143,169,189,.14)}
+  th{color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+  td.b{font-variant-numeric:tabular-nums}
+  .warn{color:#ffd166;font-size:12.5px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="eyebrow">Organizer only</div>
+  <h1>START FROM ZERO — control room</h1>
+  <p class="hint">Keep this page and the key to yourself. Players never need it.</p>
+
+  <div class="card">
+    <label class="hint" for="key" style="font-weight:700;color:#cfe3ee">Organizer key</label>
+    <input id="key" type="password" placeholder="paste the organizer key" autocomplete="off" style="margin-top:8px">
+    <div class="row">
+      <button id="saveKey">Save key on this device</button>
+      <button class="ghost" id="loadList">Refresh list</button>
+    </div>
+    <div class="warn">Without the key nothing here can change the board.</div>
+  </div>
+
+  <div class="card">
+    <div class="hint" style="font-weight:700;color:#cfe3ee">Before the event</div>
+    <div class="row">
+      <button class="danger" id="reset">Reset the board</button>
+      <button class="ghost" id="undo">Undo last entry</button>
+      <button class="ghost" id="csv">Download CSV</button>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="card">
+    <div class="hint" style="font-weight:700;color:#cfe3ee">Latest entries</div>
+    <div id="tableWrap"><div class="hint">No entries loaded.</div></div>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script>
+(function(){
+  var KEY_STORE='sfz-admin-key';
+  function $(id){return document.getElementById(id);}
+  function log(msg){$('log').textContent=msg;}
+  function key(){return $('key').value.trim() || localStorage.getItem(KEY_STORE) || '';}
+  function call(body){
+    return fetch('api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){return r.json();});
+  }
+  try{var k=localStorage.getItem(KEY_STORE); if(k) $('key').value=k;}catch(e){}
+  $('saveKey').addEventListener('click',function(){
+    try{localStorage.setItem(KEY_STORE,$('key').value.trim());log('Key saved on this device.');}catch(e){log('Could not save the key here.');}
+  });
+  $('reset').addEventListener('click',function(){
+    if(!confirm('Clear every score and claim code? Do this before the event starts.'))return;
+    call({a:'admin',op:'reset',key:key()}).then(function(d){
+      log(d.ok?('Board cleared ('+d.cleared+' entries). Ready for the event.'):('Failed: '+(d.error||'unknown')));
+      refresh();
+    });
+  });
+  $('undo').addEventListener('click',function(){
+    call({a:'admin',op:'undo',key:key()}).then(function(d){
+      log(d.ok?(d.removed?('Removed '+d.removed.name+' ('+d.removed.score+').'):'Nothing to undo.'):('Failed: '+(d.error||'unknown')));
+      refresh();
+    });
+  });
+  $('csv').addEventListener('click',function(){
+    fetch('api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'admin',op:'csv',key:key()})})
+      .then(function(r){return r.text();}).then(function(text){
+        var blob=new Blob([text],{type:'text/csv'});
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download='start-from-zero-scores.csv';
+        a.click();
+        log('CSV downloaded.');
+      });
+  });
+  function refresh(){
+    call({a:'admin',op:'list',key:key()}).then(function(d){
+      var w=$('tableWrap');
+      if(!d.ok){w.innerHTML='<div class="hint">'+(d.error==='bad_key'?'Wrong key.':'Could not load: '+(d.error||'unknown'))+'</div>';return;}
+      if(!d.rows.length){w.innerHTML='<div class="hint">The board is empty.</div>';return;}
+      var html='<table><thead><tr><th>Name</th><th>Score</th><th>Success</th><th>Left</th><th>Code</th><th></th></tr></thead><tbody>';
+      d.rows.forEach(function(r){
+        html+='<tr><td>'+esc(r.name)+'</td><td class="b">'+r.score+'</td><td class="b">'+r.success+'%</td><td class="b">'+
+          r.remaining+'</td><td class="b">'+(r.code||'')+'</td><td><button class="ghost" data-del="'+r.id+'">delete</button></td></tr>';
+      });
+      w.innerHTML=html+'</tbody></table>';
+      var btns=w.querySelectorAll('[data-del]');
+      for(var i=0;i<btns.length;i++){
+        btns[i].addEventListener('click',function(e){
+          var id=e.target.getAttribute('data-del');
+          if(!confirm('Delete this entry?'))return;
+          call({a:'admin',op:'delete',id:id,key:key()}).then(function(d){log(d.ok?'Entry deleted.':'Failed: '+(d.error||''));refresh();});
+        });
+      }
+    });
+  }
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  $('loadList').addEventListener('click',refresh);
+})();
+</script>
+</body>
+</html>
