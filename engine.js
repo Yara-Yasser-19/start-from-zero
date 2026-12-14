@@ -867,7 +867,7 @@ async function ntfySync() {
 async function ntfyPush(entry) {
   await fetch(NTFY + '/' + TOPIC, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'cache': 'no' },
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify(entry)
   });
 }
