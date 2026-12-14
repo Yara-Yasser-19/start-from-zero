@@ -1,6 +1,0 @@
-{
-  "regions": ["fra1"],
-  "rewrites": [
-    { "source": "/api", "destination": "/api/2-index" }
-  ]
-}
